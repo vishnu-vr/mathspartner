@@ -1,0 +1,45 @@
+# Nightly database backup, standing in for the paid plan's backups.
+# The dump is encrypted before upload because it contains student emails and workflow
+# artifacts can be downloaded by anyone who can read the repository.
+#
+# Repository secrets needed:
+#   SUPABASE_DB_URL     the "Session pooler" connection string from Supabase > Connect
+#   BACKUP_PASSPHRASE   any long passphrase; keep a copy somewhere safe, it is needed to restore
+# Does nothing (and passes) until those secrets exist.
+#
+# Restore:  gpg --decrypt backup.sql.gz.gpg | gunzip | psql "<database url>"
+# If pg_dump reports a server version mismatch, change the postgres image tag below to match.
+name: Supabase backup
+
+on:
+  schedule:
+    - cron: "40 19 * * *" # daily, 01:10 IST
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump and encrypt
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "Secrets not set yet; skipping."
+            echo "skip=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          set -o pipefail
+          docker run --rm -e SUPABASE_DB_URL postgres:17 \
+            sh -c 'pg_dump "$SUPABASE_DB_URL" --no-owner --no-privileges --schema=public --schema=auth --schema=storage' \
+            | gzip \
+            | gpg --batch --symmetric --cipher-algo AES256 --passphrase "$BACKUP_PASSPHRASE" -o backup.sql.gz.gpg
+          ls -lh backup.sql.gz.gpg
+      - name: Keep for 30 days
+        if: env.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-backup-${{ github.run_id }}
+          path: backup.sql.gz.gpg
+          retention-days: 30

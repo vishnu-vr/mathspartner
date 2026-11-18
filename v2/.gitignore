@@ -1,0 +1,10 @@
+.dart_tool/
+build/
+node_modules/
+.env
+.env.*
+!.env.example
+migration-report.json
+.DS_Store
+*.iml
+.idea/
