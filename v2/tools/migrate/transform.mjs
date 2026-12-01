@@ -31,6 +31,17 @@ export function legacyId(...parts) {
 }
 
 const joinPath = (parent, child) => (parent === ROOT ? child : `${parent}-${child}`);
+
+/**
+ * The old site stored whatever src its parser pulled from a pasted embed code, usually the
+ * whole embed URL ("https://www.youtube.com/embed/<id>"). Returns the 11-character video id.
+ */
+export function youtubeId(value) {
+  const text = String(value ?? '').trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(text)) return text;
+  const match = text.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|live\/|watch\?(?:[^"\s]*&)?v=))([A-Za-z0-9_-]{11})/);
+  return match ? match[1] : null;
+}
 const isTrue = (value) => value === true || value === 'true';
 const norm = (value) => String(value ?? '').replace(/\s+/g, ' ').trim();
 const byName = (a, b) => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' });
@@ -138,9 +149,10 @@ export function transform({ topics, papers, userResults = [], pdfFiles = [], all
     };
 
     if (kind === 'youtube') {
-      const videoId = norm(marker?.pdf_path || topic.pdf_path);
+      const raw = norm(marker?.pdf_path || topic.pdf_path);
+      const videoId = youtubeId(raw);
       if (!videoId) {
-        report.skipped.push(`"${path}": YouTube item has no video id.`);
+        report.skipped.push(`"${path}": YouTube item has no usable video id ("${raw}").`);
         return;
       }
       lesson.youtube_video_id = videoId;

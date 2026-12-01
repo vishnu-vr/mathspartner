@@ -13,25 +13,6 @@ Future<void> main() async {
   runApp(ProviderScope(retry: (_, _) => null, child: const AdminApp()));
 }
 
-/// The shared theme, with form fields that keep their label inside the field: the admin
-/// panel's forms rely on labels, where the student app uses placeholder text.
-ThemeData _adminTheme(Brightness brightness) {
-  final base = buildMpTheme(brightness);
-  final radius = BorderRadius.circular(12);
-  return base.copyWith(
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: base.colorScheme.surfaceContainer,
-      border: UnderlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
-      enabledBorder: UnderlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
-      focusedBorder: UnderlineInputBorder(
-        borderRadius: radius,
-        borderSide: BorderSide(color: base.colorScheme.primary, width: 2),
-      ),
-    ),
-  );
-}
-
 class AdminApp extends StatelessWidget {
   const AdminApp({super.key});
 
@@ -39,7 +20,7 @@ class AdminApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Maths Partner Admin',
     debugShowCheckedModeBanner: false,
-    theme: _adminTheme(Brightness.light),
+    theme: buildMpTheme(),
     themeMode: ThemeMode.light,
     home: const _Gate(),
   );
@@ -52,13 +33,15 @@ class _Gate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (ref.watch(userIdProvider) == null) return const _SignIn();
-    return ref.watch(profileProvider).when(
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (e, _) => _Blocked(message: friendlyError(e)),
-      data: (profile) => profile != null && profile.isAdmin
-          ? const _Shell()
-          : const _Blocked(message: 'This account is not an admin. Ask the owner to give it admin access.'),
-    );
+    return ref
+        .watch(profileProvider)
+        .when(
+          loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+          error: (e, _) => _Blocked(message: friendlyError(e)),
+          data: (profile) => profile != null && profile.isAdmin
+              ? const _Shell()
+              : const _Blocked(message: 'This account is not an admin. Ask the owner to give it admin access.'),
+        );
   }
 }
 
@@ -75,10 +58,7 @@ class _Blocked extends ConsumerWidget {
         children: [
           Text(message),
           const SizedBox(height: 16),
-          FilledButton.tonal(
-            onPressed: () => ref.read(supabaseProvider).auth.signOut(),
-            child: const Text('Sign out'),
-          ),
+          OutlinedButton(onPressed: () => ref.read(supabaseProvider).auth.signOut(), child: const Text('Sign out')),
         ],
       ),
     ),
@@ -96,42 +76,73 @@ class _SignInState extends ConsumerState<_SignIn> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
+  String? _error;
 
   Future<void> _submit() async {
-    setState(() => _busy = true);
-    await guard(
-      context,
-      () => ref.read(supabaseProvider).auth.signInWithPassword(email: _email.text.trim(), password: _password.text),
-    );
-    if (mounted) setState(() => _busy = false);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(supabaseProvider).auth.signInWithPassword(email: _email.text.trim(), password: _password.text);
+    } on AuthException catch (e) {
+      if (mounted) {
+        setState(() => _error = e.code == 'invalid_credentials' ? 'That email and password do not match.' : e.message);
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: SizedBox(
-        width: 360,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Maths Partner Admin', style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
-            const SizedBox(height: 24),
-            TextField(controller: _email, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _password,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Password', border: OutlineInputBorder()),
-              onSubmitted: (_) => _submit(),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      backgroundColor: MpPalette.tint,
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Container(
+            width: 400,
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: MpPalette.line),
             ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _busy ? null : _submit, child: const Text('Sign in')),
-          ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Align(alignment: Alignment.centerLeft, child: BrandMark(size: 44)),
+                const SizedBox(height: 20),
+                Text('Sign in to admin', style: theme.textTheme.headlineSmall),
+                const SizedBox(height: 4),
+                Text(
+                  'Maths Partner content and students',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: MpPalette.muted),
+                ),
+                const SizedBox(height: 24),
+                const FieldLabel('Email'),
+                TextField(controller: _email, keyboardType: TextInputType.emailAddress),
+                const SizedBox(height: 14),
+                const FieldLabel('Password'),
+                TextField(controller: _password, obscureText: true, onSubmitted: (_) => _submit()),
+                if (_error != null) ...[
+                  const SizedBox(height: 14),
+                  Text(_error!, style: const TextStyle(color: MpPalette.danger)),
+                ],
+                const SizedBox(height: 20),
+                FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'Signing in…' : 'Sign in')),
+              ],
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Shell extends ConsumerStatefulWidget {
@@ -144,42 +155,120 @@ class _Shell extends ConsumerStatefulWidget {
 class _ShellState extends ConsumerState<_Shell> {
   int _page = 0;
 
+  static const _items = [
+    (Icons.menu_book_outlined, 'Content'),
+    (Icons.campaign_outlined, 'Announcements'),
+    (Icons.people_outline, 'Students'),
+  ];
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Row(
-      children: [
-        NavigationRail(
-          selectedIndex: _page,
-          onDestinationSelected: (i) => setState(() => _page = i),
-          labelType: NavigationRailLabelType.all,
-          destinations: const [
-            NavigationRailDestination(icon: Icon(Icons.menu_book_outlined), label: Text('Content')),
-            NavigationRailDestination(icon: Icon(Icons.campaign_outlined), label: Text('Announce')),
-            NavigationRailDestination(icon: Icon(Icons.people_outline), label: Text('Students')),
-          ],
-          trailing: Expanded(
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: IconButton(
-                  tooltip: 'Sign out',
-                  icon: const Icon(Icons.logout),
-                  onPressed: () => ref.read(supabaseProvider).auth.signOut(),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final email = ref.watch(supabaseProvider).auth.currentUser?.email ?? '';
+    return Scaffold(
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            width: 232,
+            decoration: const BoxDecoration(
+              color: MpPalette.tint,
+              border: Border(right: BorderSide(color: MpPalette.line)),
+            ),
+            padding: const EdgeInsets.fromLTRB(14, 20, 14, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 0, 6, 22),
+                  child: Row(
+                    children: [
+                      const BrandMark(size: 32),
+                      const SizedBox(width: 10),
+                      Text('Maths Partner', style: theme.textTheme.titleSmall?.copyWith(fontSize: 15)),
+                    ],
+                  ),
                 ),
-              ),
+                for (final (i, item) in _items.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: _NavItem(
+                      icon: item.$1,
+                      label: item.$2,
+                      selected: _page == i,
+                      onTap: () => setState(() => _page = i),
+                    ),
+                  ),
+                const Spacer(),
+                const Divider(),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        email,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(color: MpPalette.muted),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Sign out',
+                      icon: const Icon(Icons.logout, size: 20),
+                      onPressed: () => ref.read(supabaseProvider).auth.signOut(),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
+          Expanded(
+            child: switch (_page) {
+              0 => const ContentPage(),
+              1 => const AnnouncementsPage(),
+              _ => const StudentsPage(),
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({required this.icon, required this.label, required this.selected, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: selected ? Colors.white : Colors.transparent,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(8),
+      side: selected ? const BorderSide(color: MpPalette.line) : BorderSide.none,
+    ),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        child: Row(
+          children: [
+            Icon(icon, size: 19, color: selected ? MpPalette.brand : const Color(0xFF334155)),
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? MpPalette.ink : const Color(0xFF334155),
+              ),
+            ),
+          ],
         ),
-        const VerticalDivider(width: 1),
-        Expanded(
-          child: switch (_page) {
-            0 => const ContentPage(),
-            1 => const AnnouncementsPage(),
-            _ => const StudentsPage(),
-          },
-        ),
-      ],
+      ),
     ),
   );
 }

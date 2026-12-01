@@ -10,7 +10,10 @@ class AnnouncementsPage extends ConsumerWidget {
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     final courses = await ref.read(coursesProvider.future);
     if (!context.mounted) return;
-    final added = await showDialog<bool>(context: context, builder: (_) => _AnnouncementDialog(courses: courses));
+    final added = await showDialog<bool>(
+      context: context,
+      builder: (_) => _AnnouncementDialog(courses: courses),
+    );
     if (added == true) ref.invalidate(announcementsProvider);
   }
 
@@ -18,33 +21,42 @@ class AnnouncementsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final courses = {for (final c in ref.watch(coursesProvider).value ?? const <Course>[]) c.id: c.title};
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            onPressed: () => _add(context, ref),
-            icon: const Icon(Icons.campaign_outlined),
-            label: const Text('New announcement'),
-          ),
+        PaneHeader(
+          title: 'Announcements',
+          breadcrumb: 'Shown in the app; also sent as a notification once push is set up',
+          actions: [
+            FilledButton.icon(
+              style: compactFilled,
+              onPressed: () => _add(context, ref),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('New announcement'),
+            ),
+          ],
         ),
         Expanded(
           child: AsyncView<List<Announcement>>(
             value: ref.watch(announcementsProvider),
             onRetry: () => ref.invalidate(announcementsProvider),
             builder: (items) => items.isEmpty
-                ? const Center(child: Text('No announcements yet.'))
+                ? const Center(
+                    child: Text('No announcements yet.', style: TextStyle(color: MpPalette.muted)),
+                  )
                 : ListView(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
                     children: [
                       for (final a in items)
                         ListTile(
                           title: Text(a.title),
-                          subtitle: Text([
-                            if (a.body.isNotEmpty) a.body,
-                            '${a.courseId == null ? 'Everyone' : courses[a.courseId] ?? 'One course'} · '
-                                '${a.createdAt.toLocal().toString().substring(0, 16)} · '
-                                '${a.sentAt == null ? 'notification not sent' : 'notification sent'}',
-                          ].join('\n')),
+                          subtitle: Text(
+                            [
+                              if (a.body.isNotEmpty) a.body,
+                              '${a.courseId == null ? 'Everyone' : courses[a.courseId] ?? 'One course'} · '
+                                  '${a.createdAt.toLocal().toString().substring(0, 16)} · '
+                                  '${a.sentAt == null ? 'notification not sent' : 'notification sent'}',
+                            ].join('\n'),
+                          ),
                           isThreeLine: a.body.isNotEmpty,
                           trailing: IconButton(
                             icon: const Icon(Icons.delete_outline),
@@ -110,8 +122,16 @@ class _AnnouncementDialogState extends ConsumerState<_AnnouncementDialog> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(controller: _title, autofocus: true, decoration: const InputDecoration(labelText: 'Title')),
-          TextField(controller: _body, maxLines: 4, decoration: const InputDecoration(labelText: 'Message (optional)')),
+          TextField(
+            controller: _title,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Title'),
+          ),
+          TextField(
+            controller: _body,
+            maxLines: 4,
+            decoration: const InputDecoration(labelText: 'Message (optional)'),
+          ),
           const SizedBox(height: 8),
           DropdownButtonFormField<String?>(
             initialValue: _courseId,
@@ -140,18 +160,23 @@ class StudentsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => AsyncView<List<Profile>>(
     value: ref.watch(studentsProvider),
     onRetry: () => ref.invalidate(studentsProvider),
-    builder: (people) => ListView(
+    builder: (people) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text('${people.length} accounts, newest first', style: Theme.of(context).textTheme.titleMedium),
-        ),
-        for (final p in people)
-          ListTile(
-            leading: Icon(p.isAdmin ? Icons.admin_panel_settings_outlined : Icons.person_outline),
-            title: Text(p.fullName.isEmpty ? '(no name yet)' : p.fullName),
-            subtitle: Text(p.isAdmin ? 'Admin' : 'Student'),
+        PaneHeader(title: 'Students', breadcrumb: '${people.length} accounts, newest first'),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+            children: [
+              for (final p in people)
+                ListTile(
+                  leading: Icon(p.isAdmin ? Icons.admin_panel_settings_outlined : Icons.person_outline),
+                  title: Text(p.fullName.isEmpty ? '(no name yet)' : p.fullName),
+                  subtitle: Text(p.isAdmin ? 'Admin' : 'Student'),
+                ),
+            ],
           ),
+        ),
       ],
     ),
   );

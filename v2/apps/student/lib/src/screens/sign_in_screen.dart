@@ -309,7 +309,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           FilledButton(
             onPressed: _busy ? null : _submit,
             child: _busy
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4))
                 : Text(_creating ? 'Create account' : 'Sign in'),
           ),
           Padding(

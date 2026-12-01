@@ -1,7 +1,7 @@
 // Run with: npm test   (inside tools/migrate)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { transform, findCorrectOption, legacyId, FALLBACK_COURSE_TITLE } from './transform.mjs';
+import { transform, findCorrectOption, legacyId, youtubeId, FALLBACK_COURSE_TITLE } from './transform.mjs';
 
 const topic = (parent, child, type = '', extra = {}) => ({
   parent, child, type, on_off: '', duration: '', pdf_path: '', date: '', show_answers: '', description: '', ...extra,
@@ -24,8 +24,8 @@ const fixture = () => ({
       pdf_path: '/pdf_uploads/QUESTION PAPERS-ENGLISH-ARTICLES 2.pdf',
     }),
     topic('null', 'YOUTUBE'),
-    topic('YOUTUBE', 'CLASS 1', 'youtube', { pdf_path: 'abc123XYZ_-' }),
-    topic('YOUTUBE-CLASS 1', 'youtube', 'youtube', { pdf_path: 'abc123XYZ_-' }),
+    topic('YOUTUBE', 'CLASS 1', 'youtube', { pdf_path: 'https://www.youtube.com/embed/abc123XYZ_-' }),
+    topic('YOUTUBE-CLASS 1', 'youtube', 'youtube', { pdf_path: 'https://www.youtube.com/embed/abc123XYZ_-' }),
     topic('QUESTION PAPERS', 'LISTEN', 'audio'),
     topic('QUESTION PAPERS-LISTEN', 'audio', 'audio', { pdf_path: 'DRIVEFILEID' }),
     // A quiz sitting directly on the home page.
@@ -63,6 +63,13 @@ test('legacyId is a stable, valid uuid', () => {
   assert.equal(legacyId('a', 'b'), legacyId('a', 'b'));
   assert.notEqual(legacyId('a', 'b'), legacyId('ab'));
   assert.match(legacyId('x'), /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+});
+
+test('youtubeId accepts the embed URLs the old site stored', () => {
+  assert.equal(youtubeId('https://www.youtube.com/embed/mH40J95OuLU'), 'mH40J95OuLU');
+  assert.equal(youtubeId('https://youtu.be/mH40J95OuLU'), 'mH40J95OuLU');
+  assert.equal(youtubeId('mH40J95OuLU'), 'mH40J95OuLU');
+  assert.equal(youtubeId('not a video'), null);
 });
 
 test('findCorrectOption', () => {

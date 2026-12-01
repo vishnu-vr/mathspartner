@@ -216,7 +216,7 @@ class _QuizIntroScreenState extends ConsumerState<QuizIntroScreen> {
                 icon: Icons.remove_circle_outline_rounded,
                 color: MpPalette.danger,
                 value: '−${formatScore(b.negativeMark)}',
-                label: 'Per wrong answer',
+                label: 'Wrong answer',
               ),
             ),
           ],

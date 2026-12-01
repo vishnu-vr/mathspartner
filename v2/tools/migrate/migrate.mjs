@@ -25,7 +25,7 @@ import { transform } from './transform.mjs';
 
 // Settings come from tools/migrate/.env (git-ignored) unless already set in the shell.
 const envFile = new URL('./.env', import.meta.url);
-if (existsSync(envFile)) process.loadEnvFile(envFile);
+if (existsSync(envFile) && !process.env.SUPABASE_URL) process.loadEnvFile(envFile);
 
 const { values: args } = parseArgs({
   options: {

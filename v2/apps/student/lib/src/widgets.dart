@@ -151,8 +151,9 @@ class ProgressRing extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         SizedBox(
-          width: size,
-          height: size,
+          // The stroke is drawn centred on the circle's edge; inset it so none of it falls outside.
+          width: size - stroke,
+          height: size - stroke,
           child: TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: value.clamp(0, 1).toDouble()),
             duration: const Duration(milliseconds: 700),
@@ -237,9 +238,19 @@ class Centered extends StatelessWidget {
   final bool bar;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    heightFactor: bar ? 1 : null,
-    child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: child),
-  );
+  Widget build(BuildContext context) {
+    if (!bar) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: child),
+      );
+    }
+    // A bottom bar: only as tall as its content, but as wide as the page (up to maxWidth).
+    return LayoutBuilder(
+      builder: (context, constraints) => Align(
+        heightFactor: 1,
+        child: SizedBox(width: constraints.maxWidth < maxWidth ? constraints.maxWidth : maxWidth, child: child),
+      ),
+    );
+  }
 }

@@ -53,7 +53,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: _YoutubeBody(videoId: lesson.youtubeVideoId ?? ''),
+              child: _YoutubeBody(videoId: parseYoutubeId(lesson.youtubeVideoId ?? '') ?? ''),
             ),
           ),
           LessonKind.pdf => lesson.filePath == null
