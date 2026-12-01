@@ -1,6 +1,6 @@
 {
-    "name": "mathspartner_admin",
-    "short_name": "mathspartner_admin",
+    "name": "Maths Partner Admin",
+    "short_name": "MP Admin",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

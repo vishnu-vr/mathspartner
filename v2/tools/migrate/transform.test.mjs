@@ -77,7 +77,7 @@ test('findCorrectOption', () => {
 test('builds courses, sections and lessons from the path tree', () => {
   const out = transform(fixture());
   assert.deepEqual(out.courses.map((c) => [c.title, c.published]).sort(), [
-    [FALLBACK_COURSE_TITLE, true], ['HIDDEN', false], ['QUESTION PAPERS', true], ['YOUTUBE', true],
+    [FALLBACK_COURSE_TITLE, true], ['HIDDEN', true], ['QUESTION PAPERS', true], ['YOUTUBE', true],
   ]);
   assert.deepEqual(out.sections.map((s) => s.title), ['ENGLISH']);
   const english = out.sections[0];
@@ -166,6 +166,12 @@ test('keeps old results and links them to their quiz when it still exists', () =
   assert.equal(asha.time_taken_raw, '5.7');
   assert.equal(binu.quiz_id, null);
   assert.equal(binu.taken_on, null);
+});
+
+test('allPractice imports every quiz as practice', () => {
+  const out = transform({ ...fixture(), allPractice: true });
+  assert.ok(out.quizzes.every((q) => !q.ranked && q.allow_offline));
+  assert.deepEqual(out.report.rankedQuizzes, []);
 });
 
 test('running twice gives identical ids', () => {

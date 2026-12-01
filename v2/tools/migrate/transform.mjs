@@ -64,7 +64,7 @@ export function findCorrectOption(options, correct) {
  * @param {{topics: object[], papers: object[], userResults?: object[], pdfFiles?: string[]}} input
  *   pdfFiles: file names found in the old public/pdf_uploads folder.
  */
-export function transform({ topics, papers, userResults = [], pdfFiles = [] }) {
+export function transform({ topics, papers, userResults = [], pdfFiles = [], allPractice = false }) {
   const out = {
     courses: [], sections: [], lessons: [], quizzes: [], questions: [], options: [],
     answerKeys: [], legacyResults: [],
@@ -209,7 +209,8 @@ export function transform({ topics, papers, userResults = [], pdfFiles = [] }) {
     }
 
     // On the old site "off" meant: no practice mode, only the named test that fed the results table.
-    const ranked = marker ? marker.on_off !== '' && !isTrue(marker.on_off) : false;
+    // With allPractice every quiz becomes a practice quiz; the admin can switch any to ranked later.
+    const ranked = !allPractice && marker ? marker.on_off !== '' && !isTrue(marker.on_off) : false;
     if (ranked) report.rankedQuizzes.push(path);
 
     // Solution PDF: use the stored path, or fall back to a file named after the quiz, because
@@ -253,7 +254,9 @@ export function transform({ topics, papers, userResults = [], pdfFiles = [] }) {
         return;
       }
       visited.add(path);
-      const isHidden = hidden || topic.type === 'forbidden';
+      // "forbidden" kept a folder out of the old quiz listing. At the top level it was used for
+      // YOUTUBE, which the old site still showed through its own menu link, so keep those visible.
+      const isHidden = hidden || (topic.type === 'forbidden' && parentPath !== ROOT);
 
       if (topic.type === '' || topic.type === 'forbidden' || topic.type == null) {
         if (parentPath === ROOT) {

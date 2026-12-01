@@ -162,6 +162,15 @@ class OfflineStore {
 
   Future<void> clearSession(String quizId) => _entries.delete(_sessions, quizId);
 
+  /// Quizzes left part-way, most recently touched first.
+  Future<List<Json>> sessions() async {
+    final all = await _entries.all(_sessions);
+    final list = [
+      for (final e in all.entries) {...(jsonDecode(e.value) as Json), 'quiz_id': e.key},
+    ]..sort((a, b) => '${b['saved_at'] ?? ''}'.compareTo('${a['saved_at'] ?? ''}'));
+    return list;
+  }
+
   // Attempts waiting to sync -------------------------------------------------
 
   Future<void> addPending(PendingAttempt attempt) =>

@@ -64,6 +64,9 @@ final announcementsProvider = FutureProvider<List<Announcement>>((ref) {
   return ref.watch(contentRepositoryProvider).announcements();
 });
 
+/// Quizzes the student left part-way on this phone.
+final inProgressProvider = FutureProvider<List<Json>>((ref) => ref.watch(offlineStoreProvider).sessions());
+
 final downloadsProvider = FutureProvider<List<QuizBundle>>((ref) => ref.watch(offlineStoreProvider).bundles());
 
 final leaderboardProvider = FutureProvider.family<List<LeaderboardEntry>, String>(
@@ -73,6 +76,7 @@ final leaderboardProvider = FutureProvider.family<List<LeaderboardEntry>, String
 /// Call after anything that changes progress, so lists show fresh numbers.
 void refreshProgress(WidgetRef ref, {String? courseId}) {
   ref.invalidate(courseProgressProvider);
+  ref.invalidate(inProgressProvider);
   ref.invalidate(historyProvider);
   if (courseId != null) ref.invalidate(completedLessonsProvider(courseId));
 }

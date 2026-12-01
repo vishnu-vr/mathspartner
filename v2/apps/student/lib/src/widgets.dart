@@ -100,8 +100,8 @@ class IconTile extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: dark ? 0.22 : 0.12),
-        borderRadius: BorderRadius.circular(size * 0.3),
+        color: color.withValues(alpha: dark ? 0.22 : 0.08),
+        borderRadius: BorderRadius.circular(size * 0.28),
       ),
       child: icon != null
           ? Icon(icon, color: foreground, size: size * 0.5)

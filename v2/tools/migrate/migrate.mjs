@@ -6,20 +6,26 @@
 //   From exported files instead of a live database
 //   (mongoexport --jsonArray, one file per collection: topics.json, papers.json, user_results.json):
 //     node migrate.mjs --json-dir ./export --pdf-dir /path/to/pdf_uploads
-//   Really import:
-//     SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node migrate.mjs ... --apply
+//   Really import (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in tools/migrate/.env):
+//     node migrate.mjs ... --apply
 //
 // Options: --db <name> (default mathspartner), --report <file> (default migration-report.json),
+//          --all-practice (import every quiz as a practice quiz, ignoring the old on/off switch),
 //          --fetch-audio (copy Google Drive audio into Supabase Storage; needs --apply)
 //
 // Rows get ids derived from their old path, so running --apply again updates the same rows.
 // It also overwrites edits made to those rows in the new admin panel: run it for the cutover,
 // not afterwards.
 
+import { existsSync } from 'node:fs';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { transform } from './transform.mjs';
+
+// Settings come from tools/migrate/.env (git-ignored) unless already set in the shell.
+const envFile = new URL('./.env', import.meta.url);
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const { values: args } = parseArgs({
   options: {
@@ -30,6 +36,7 @@ const { values: args } = parseArgs({
     report: { type: 'string', default: 'migration-report.json' },
     apply: { type: 'boolean', default: false },
     'fetch-audio': { type: 'boolean', default: false },
+    'all-practice': { type: 'boolean', default: false },
   },
 });
 
@@ -111,7 +118,7 @@ function parentsFirst(sections) {
 async function apply(out) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) fail('--apply needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the environment.');
+  if (!url || !key) fail('--apply needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY: put them in tools/migrate/.env.');
   if (out.files.length > 0 && !args['pdf-dir']) fail('--pdf-dir is required to upload PDFs.');
 
   const { createClient } = await import('@supabase/supabase-js');
@@ -173,7 +180,7 @@ async function apply(out) {
 
 const legacy = await loadLegacy();
 const pdfFiles = await listPdfs();
-const out = transform({ ...legacy, pdfFiles });
+const out = transform({ ...legacy, pdfFiles, allPractice: args['all-practice'] });
 printReport(out.report);
 
 let fileFailures = [];

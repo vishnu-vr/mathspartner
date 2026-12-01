@@ -40,7 +40,7 @@ class AdminApp extends StatelessWidget {
     title: 'Maths Partner Admin',
     debugShowCheckedModeBanner: false,
     theme: _adminTheme(Brightness.light),
-    darkTheme: _adminTheme(Brightness.dark),
+    themeMode: ThemeMode.light,
     home: const _Gate(),
   );
 }

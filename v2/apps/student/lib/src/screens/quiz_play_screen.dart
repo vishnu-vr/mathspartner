@@ -272,47 +272,33 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> with WidgetsBin
       },
       child: Scaffold(
         appBar: AppBar(
-          leading: IconButton(onPressed: leave, icon: const Icon(Icons.close_rounded), tooltip: 'Leave'),
+          leading: IconButton(onPressed: leave, icon: const Icon(Icons.close), tooltip: 'Leave'),
           titleSpacing: 0,
-          title: Text('${_session.index + 1} of $total', style: theme.textTheme.titleMedium),
+          title: Text('Question ${_session.index + 1} of $total'),
           actions: [
             if (left != null)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: low ? scheme.errorContainer : scheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.timer_outlined, size: 16, color: low ? scheme.onErrorContainer : scheme.onSurfaceVariant),
-                    const SizedBox(width: 6),
-                    Text(
-                      formatDuration(left),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                        color: low ? scheme.onErrorContainer : scheme.onSurface,
-                      ),
-                    ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Text(
+                  formatDuration(left),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: low ? scheme.error : scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            IconButton(onPressed: _showGrid, icon: const Icon(Icons.apps_rounded), tooltip: 'All questions'),
-            const SizedBox(width: 4),
+            const SizedBox(width: 16),
           ],
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(6),
+            preferredSize: const Size.fromHeight(4),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(2),
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(end: _session.answeredCount / total),
                   duration: const Duration(milliseconds: 250),
-                  builder: (context, v, _) => LinearProgressIndicator(value: v, minHeight: 5),
+                  builder: (context, v, _) => LinearProgressIndicator(value: v, minHeight: 4),
                 ),
               ),
             ),
@@ -321,78 +307,73 @@ class _QuizPlayScreenState extends ConsumerState<QuizPlayScreen> with WidgetsBin
         body: _submitting
             ? const Center(child: CircularProgressIndicator())
             : Centered(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
-                  child: ListView(
-                    key: ValueKey(q.id),
-                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-                    children: [
-                      if (q.sectionLabel.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Text(
-                            q.sectionLabel.toUpperCase(),
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.8,
-                            ),
+                child: ListView(
+                  key: ValueKey(q.id),
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                  children: [
+                    if (q.sectionLabel.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          q.sectionLabel.toUpperCase(),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.8,
                           ),
                         ),
-                      Text(q.body, style: theme.textTheme.titleLarge?.copyWith(height: 1.4, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 24),
-                      for (final (i, o) in q.options.indexed)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: _OptionTile(
-                            letter: String.fromCharCode(65 + i),
-                            text: o.body,
-                            selected: o.id == selected,
-                            onTap: () => _choose(o.id),
-                          ),
+                      ),
+                    Text(q.body, style: theme.textTheme.titleLarge?.copyWith(height: 1.5, fontWeight: FontWeight.w600, fontSize: 21)),
+                    const SizedBox(height: 22),
+                    for (final o in q.options)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _OptionTile(
+                          letter: '',
+                          text: o.body,
+                          selected: o.id == selected,
+                          onTap: () => _choose(o.id),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
-        bottomNavigationBar: SafeArea(
-          child: Centered(
-            bar: true,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Row(
-                children: [
-                  IconButton.filledTonal(
-                    tooltip: 'Previous',
-                    style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
-                    onPressed: _submitting || _session.index == 0
-                        ? null
-                        : () => setState(() => _session.goTo(_session.index - 1)),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                  ),
-                  const SizedBox(width: 10),
-                  if (!_session.isLast) ...[
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: scheme.surfaceContainerHigh))),
+          child: SafeArea(
+            child: Centered(
+              bar: true,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                child: Row(
+                  children: [
                     OutlinedButton(
-                      onPressed: _submitting ? null : _confirmSubmit,
-                      child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('Submit')),
+                      onPressed: _submitting || _session.index == 0
+                          ? null
+                          : () => setState(() => _session.goTo(_session.index - 1)),
+                      child: const Text('Previous'),
                     ),
                     const SizedBox(width: 10),
+                    SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(48, 48)),
+                        onPressed: _showGrid,
+                        child: const Icon(Icons.grid_view, size: 20, semanticLabel: 'All questions'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _session.isLast
+                          ? FilledButton(onPressed: _submitting ? null : _confirmSubmit, child: const Text('Submit'))
+                          : FilledButton(
+                              onPressed: _submitting ? null : () => setState(() => _session.goTo(_session.index + 1)),
+                              child: const Text('Next'),
+                            ),
+                    ),
                   ],
-                  Expanded(
-                    child: _session.isLast
-                        ? FilledButton.icon(
-                            onPressed: _submitting ? null : _confirmSubmit,
-                            icon: const Icon(Icons.check_rounded),
-                            label: const Text('Submit'),
-                          )
-                        : FilledButton.icon(
-                            onPressed: _submitting ? null : () => setState(() => _session.goTo(_session.index + 1)),
-                            iconAlignment: IconAlignment.end,
-                            icon: const Icon(Icons.arrow_forward_rounded),
-                            label: const Text('Next'),
-                          ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -414,45 +395,37 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      decoration: BoxDecoration(
-        color: selected ? scheme.primaryContainer : scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: selected ? scheme.primary : scheme.outlineVariant, width: selected ? 1.8 : 1),
+    return Material(
+      color: selected ? scheme.primaryContainer : scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: selected ? scheme.primary : scheme.outlineVariant, width: selected ? 2 : 1),
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
+                  duration: const Duration(milliseconds: 150),
+                  width: 20,
+                  height: 20,
                   decoration: BoxDecoration(
-                    color: selected ? scheme.primary : scheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(10),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: selected ? scheme.primary : scheme.outline, width: selected ? 6 : 2),
                   ),
-                  child: selected
-                      ? Icon(Icons.check_rounded, size: 18, color: scheme.onPrimary)
-                      : Text(
-                          letter,
-                          style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant),
-                        ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     text,
                     style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                      color: selected ? scheme.onPrimaryContainer : scheme.onSurface,
+                      fontSize: 17,
+                      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                     ),
                   ),
                 ),

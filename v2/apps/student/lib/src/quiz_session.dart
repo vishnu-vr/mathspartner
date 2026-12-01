@@ -134,6 +134,12 @@ class QuizSession {
   Map<String, String?> get answersForSubmit => {for (final q in questions) q.id: answers[q.id]};
 
   Json toJson() => {
+    // For the "Continue" card on the home screen; restore() ignores these.
+    'quiz_id': bundle.quizId,
+    'title': bundle.title,
+    'answered': answers.length,
+    'total': questions.length,
+    'saved_at': DateTime.now().toUtc().toIso8601String(),
     'client_attempt_id': clientAttemptId,
     'started_at': startedAt.toUtc().toIso8601String(),
     'seconds_used': secondsUsed,

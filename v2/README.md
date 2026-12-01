@@ -67,11 +67,11 @@ SUPABASE_SERVICE_KEY=$(cd ../.. && npx supabase status -o json | jq -r .SERVICE_
 
 ## Going live
 
-1. **Supabase**: create a project (Mumbai region), then `npx supabase link` and `npx supabase db push`.
+1. **Supabase**: create a project (Mumbai region), then `npx supabase link --project-ref <ref>` and `npx supabase db push --remote` (from `v2/`).
    In Auth settings add the redirect URL `com.mathspartner.mathspartner://login-callback`, and enable Google sign-in
    if wanted.
-2. **Build the apps** with the project's URL and publishable key:
-   `--dart-define=SUPABASE_URL=https://<project>.supabase.co --dart-define=SUPABASE_KEY=<publishable key>`
+2. **Build the apps** against the live project: add `--dart-define-from-file=../../env/production.json`
+   to `flutter run` / `flutter build` (see `env/README.md`).
 3. **Import the old content** (see below).
 4. **Push notifications** (optional): create a Firebase project, add `google-services.json` to
    `apps/student/android/app/` and apply the google-services Gradle plugin, deploy the function with
@@ -80,6 +80,17 @@ SUPABASE_SERVICE_KEY=$(cd ../.. && npx supabase status -o json | jq -r .SERVICE_
 5. **Staying on the free tier**: `.github/workflows/supabase-keepalive.yml` (repository root) pings the project daily so
    it is not paused for inactivity, and `supabase-backup.yml` stores a nightly database dump. Both need the
    repository secrets named at the top of each file.
+
+## Admin panel hosting
+
+The admin panel is live at https://mathspartner-app.web.app (Firebase Hosting, project `mathspartner-app`).
+To publish a new version:
+
+```sh
+cd apps/admin
+flutter build web --release --dart-define-from-file=../../env/production.json
+firebase deploy --only hosting
+```
 
 ## Importing the old site's data
 

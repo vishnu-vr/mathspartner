@@ -39,8 +39,8 @@ class MathsPartnerApp extends StatelessWidget {
       title: 'Maths Partner',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: PushService.messengerKey,
-      theme: buildMpTheme(Brightness.light),
-      darkTheme: buildMpTheme(Brightness.dark),
+      theme: buildMpTheme(),
+      themeMode: ThemeMode.light,
       home: const AuthGate(),
     );
   }
