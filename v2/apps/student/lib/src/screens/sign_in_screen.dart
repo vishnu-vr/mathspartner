@@ -138,7 +138,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     width: 52,
     height: 52,
     decoration: BoxDecoration(color: MpPalette.brand, borderRadius: BorderRadius.circular(14)),
-    child: const Icon(Icons.school_outlined, color: Colors.white, size: 28),
+    alignment: Alignment.center,
+    child: const Text(
+      'MP',
+      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 21, letterSpacing: -0.5),
+    ),
   );
 
   Widget _checkInbox(BuildContext context, String email) {
